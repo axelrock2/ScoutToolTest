@@ -1,26 +1,26 @@
 {
  "art": "wochenlauf",
- "start": "2026-12-01T06:13:33Z",
- "ende": "2026-12-01T20:12:37+00:00",
+ "start": "2026-12-08T06:00:04Z",
+ "ende": "2026-12-08T08:47:23+00:00",
  "ergebnis": "teilweise",
  "transferteil": "2026-09-10",
  "schritte": [
   {
-   "name": "Kader 2026 (2. Versuch)",
+   "name": "Kader 2026",
    "status": "teilweise",
-   "detail": "1 Ausfaelle, z. B. [!] Liga Portugal / 2423: https://www.transfermarkt.de/x/kader/verein/2423/plus/1: Failed to perform, curl: (6",
-   "sekunden": 16240
+   "detail": "41 Ausfaelle, z. B. [!] 2. Bundesliga / 4: https://www.transfermarkt.de/x/kader/verein/4/plus/1: Failed to perform, curl: (6) Coul",
+   "sekunden": 5234
   },
   {
    "name": "Leistungsdaten 2026",
-   "status": "ok",
-   "detail": "17273 Spieler geschrieben (14899 mit Saisonwerten) -> data/players_raw_2026.json.gz",
-   "sekunden": 1937
+   "status": "fehler",
+   "detail": "Kein einziger Spieler geladen - vorhandene Datei bleibt unangetastet.",
+   "sekunden": 1784
   },
   {
    "name": "Sofascore",
    "status": "gesperrt",
-   "detail": "[X] Bundesliga: HTTP 403",
+   "detail": "[X] Bundesliga: Failed to perform, curl: (6) Could not resolve host: www.sofascore.com. See https://curl.se/libcurl/c/li",
    "sekunden": 1
   },
   {
@@ -32,20 +32,20 @@
   {
    "name": "Noten",
    "status": "ok",
-   "detail": "17721 Spieler bewertet, davon 12666 mit belastbarer Spielzeit (ab 450 Min) - von 27022 gesammelt -> data/players.json",
-   "sekunden": 13
+   "detail": "17721 Spieler bewertet, davon 12666 mit belastbarer Spielzeit (ab 450 Min) - von 27023 gesammelt -> data/players.json",
+   "sekunden": 18
   },
   {
    "name": "Mischnote",
    "status": "ok",
    "detail": "Mischnote 2025/26 + 2026/27 (K = 1800): 3265 gemischt, 483 bisher duenn, 1180 neu bewertet, 4090 in Sofascore-Ligen gehalten.",
-   "sekunden": 10
+   "sekunden": 49
   },
   {
    "name": "Frontend",
    "status": "ok",
    "detail": "index.html: 3 Skriptblock(e), 342251 Zeichen, Syntax in Ordnung",
-   "sekunden": 0
+   "sekunden": 1
   },
   {
    "name": "Plausibilitaet",
