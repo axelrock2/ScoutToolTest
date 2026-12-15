@@ -1,26 +1,26 @@
 {
  "art": "wochenlauf",
- "start": "2026-12-08T06:00:04Z",
- "ende": "2026-12-08T08:47:23+00:00",
+ "start": "2026-12-15T06:03:22Z",
+ "ende": "2026-12-15T09:00:03+00:00",
  "ergebnis": "teilweise",
  "transferteil": "2026-09-10",
  "schritte": [
   {
    "name": "Kader 2026",
-   "status": "teilweise",
-   "detail": "41 Ausfaelle, z. B. [!] 2. Bundesliga / 4: https://www.transfermarkt.de/x/kader/verein/4/plus/1: Failed to perform, curl: (6) Coul",
-   "sekunden": 5234
+   "status": "ok",
+   "detail": "18704 Spieler einem heutigen Kader zugeordnet, davon 5527 mit Vereinswechsel; 8319 ohne heutigen Kader (davon 1985, deren Verein nicht mehr in erfassten Ligen s",
+   "sekunden": 8623
   },
   {
    "name": "Leistungsdaten 2026",
-   "status": "fehler",
-   "detail": "Kein einziger Spieler geladen - vorhandene Datei bleibt unangetastet.",
-   "sekunden": 1784
+   "status": "ok",
+   "detail": "17300 Spieler geschrieben (15039 mit Saisonwerten) -> data/players_raw_2026.json.gz",
+   "sekunden": 1950
   },
   {
    "name": "Sofascore",
    "status": "gesperrt",
-   "detail": "[X] Bundesliga: Failed to perform, curl: (6) Could not resolve host: www.sofascore.com. See https://curl.se/libcurl/c/li",
+   "detail": "[X] Bundesliga: HTTP 403",
    "sekunden": 1
   },
   {
@@ -32,20 +32,20 @@
   {
    "name": "Noten",
    "status": "ok",
-   "detail": "17721 Spieler bewertet, davon 12666 mit belastbarer Spielzeit (ab 450 Min) - von 27023 gesammelt -> data/players.json",
-   "sekunden": 18
+   "detail": "17721 Spieler bewertet, davon 12666 mit belastbarer Spielzeit (ab 450 Min) - von 27050 gesammelt -> data/players.json",
+   "sekunden": 11
   },
   {
    "name": "Mischnote",
    "status": "ok",
-   "detail": "Mischnote 2025/26 + 2026/27 (K = 1800): 3265 gemischt, 483 bisher duenn, 1180 neu bewertet, 4090 in Sofascore-Ligen gehalten.",
-   "sekunden": 49
+   "detail": "Mischnote 2025/26 + 2026/27 (K = 1800): 3346 gemischt, 503 bisher duenn, 1221 neu bewertet, 4458 in Sofascore-Ligen gehalten.",
+   "sekunden": 10
   },
   {
    "name": "Frontend",
    "status": "ok",
    "detail": "index.html: 3 Skriptblock(e), 342251 Zeichen, Syntax in Ordnung",
-   "sekunden": 1
+   "sekunden": 0
   },
   {
    "name": "Plausibilitaet",
