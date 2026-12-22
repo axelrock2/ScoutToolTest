@@ -1,27 +1,27 @@
 {
  "art": "wochenlauf",
- "start": "2026-12-15T06:03:22Z",
- "ende": "2026-12-15T09:00:03+00:00",
+ "start": "2026-12-22T06:03:40Z",
+ "ende": "2026-12-22T11:13:35+00:00",
  "ergebnis": "teilweise",
  "transferteil": "2026-09-10",
  "schritte": [
   {
    "name": "Kader 2026",
    "status": "ok",
-   "detail": "18704 Spieler einem heutigen Kader zugeordnet, davon 5527 mit Vereinswechsel; 8319 ohne heutigen Kader (davon 1985, deren Verein nicht mehr in erfassten Ligen s",
-   "sekunden": 8623
+   "detail": "18725 Spieler einem heutigen Kader zugeordnet, davon 5525 mit Vereinswechsel; 8325 ohne heutigen Kader (davon 1984, deren Verein nicht mehr in erfassten Ligen s",
+   "sekunden": 16653
   },
   {
    "name": "Leistungsdaten 2026",
    "status": "ok",
-   "detail": "17300 Spieler geschrieben (15039 mit Saisonwerten) -> data/players_raw_2026.json.gz",
-   "sekunden": 1950
+   "detail": "17311 Spieler geschrieben (15091 mit Saisonwerten) -> data/players_raw_2026.json.gz",
+   "sekunden": 1924
   },
   {
    "name": "Sofascore",
    "status": "gesperrt",
    "detail": "[X] Bundesliga: HTTP 403",
-   "sekunden": 1
+   "sekunden": 0
   },
   {
    "name": "Vertraege, Leihen, Fotos",
@@ -32,14 +32,14 @@
   {
    "name": "Noten",
    "status": "ok",
-   "detail": "17721 Spieler bewertet, davon 12666 mit belastbarer Spielzeit (ab 450 Min) - von 27050 gesammelt -> data/players.json",
-   "sekunden": 11
+   "detail": "17721 Spieler bewertet, davon 12666 mit belastbarer Spielzeit (ab 450 Min) - von 27066 gesammelt -> data/players.json",
+   "sekunden": 7
   },
   {
    "name": "Mischnote",
    "status": "ok",
-   "detail": "Mischnote 2025/26 + 2026/27 (K = 1800): 3346 gemischt, 503 bisher duenn, 1221 neu bewertet, 4458 in Sofascore-Ligen gehalten.",
-   "sekunden": 10
+   "detail": "Mischnote 2025/26 + 2026/27 (K = 1800): 3366 gemischt, 503 bisher duenn, 1227 neu bewertet, 4558 in Sofascore-Ligen gehalten.",
+   "sekunden": 6
   },
   {
    "name": "Frontend",
