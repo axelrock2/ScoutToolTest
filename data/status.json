@@ -1,27 +1,27 @@
 {
  "art": "wochenlauf",
- "start": "2026-12-22T06:03:40Z",
- "ende": "2026-12-22T11:13:35+00:00",
+ "start": "2026-12-29T06:05:51Z",
+ "ende": "2026-12-29T18:37:02+00:00",
  "ergebnis": "teilweise",
  "transferteil": "2026-09-10",
  "schritte": [
   {
    "name": "Kader 2026",
    "status": "ok",
-   "detail": "18725 Spieler einem heutigen Kader zugeordnet, davon 5525 mit Vereinswechsel; 8325 ohne heutigen Kader (davon 1984, deren Verein nicht mehr in erfassten Ligen s",
-   "sekunden": 16653
+   "detail": "18741 Spieler einem heutigen Kader zugeordnet, davon 5527 mit Vereinswechsel; 8325 ohne heutigen Kader (davon 1984, deren Verein nicht mehr in erfassten Ligen s",
+   "sekunden": 15571
   },
   {
-   "name": "Leistungsdaten 2026",
+   "name": "Leistungsdaten 2026 (2. Versuch)",
    "status": "ok",
-   "detail": "17311 Spieler geschrieben (15091 mit Saisonwerten) -> data/players_raw_2026.json.gz",
-   "sekunden": 1924
+   "detail": "17311 Spieler geschrieben (15113 mit Saisonwerten) -> data/players_raw_2026.json.gz",
+   "sekunden": 13540
   },
   {
    "name": "Sofascore",
    "status": "gesperrt",
    "detail": "[X] Bundesliga: HTTP 403",
-   "sekunden": 0
+   "sekunden": 1
   },
   {
    "name": "Vertraege, Leihen, Fotos",
@@ -32,14 +32,14 @@
   {
    "name": "Noten",
    "status": "ok",
-   "detail": "17721 Spieler bewertet, davon 12666 mit belastbarer Spielzeit (ab 450 Min) - von 27066 gesammelt -> data/players.json",
-   "sekunden": 7
+   "detail": "17721 Spieler bewertet, davon 12666 mit belastbarer Spielzeit (ab 450 Min) - von 27068 gesammelt -> data/players.json",
+   "sekunden": 10
   },
   {
    "name": "Mischnote",
    "status": "ok",
-   "detail": "Mischnote 2025/26 + 2026/27 (K = 1800): 3366 gemischt, 503 bisher duenn, 1227 neu bewertet, 4558 in Sofascore-Ligen gehalten.",
-   "sekunden": 6
+   "detail": "Mischnote 2025/26 + 2026/27 (K = 1800): 3371 gemischt, 506 bisher duenn, 1232 neu bewertet, 4600 in Sofascore-Ligen gehalten.",
+   "sekunden": 10
   },
   {
    "name": "Frontend",
