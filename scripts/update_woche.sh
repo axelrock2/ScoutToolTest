@@ -122,14 +122,22 @@ echo; echo "== Leistungsdaten der laufenden Saison =="
 sammeln "Leistungsdaten $SAISON_NEU" env SCOUT_SAISON="$SAISON_NEU" SCOUT_TARGET="$ROH_NEU" \
   "$PY" scripts/build_players.py
 
-echo; echo "== Sofascore (laufende Saison) =="
-# Ein Probeabruf, kein Dauerfeuer: liefert die Bundesliga nicht, entfallen
-# die uebrigen Ligen. Seit Herbst 2026 antwortet Sofascore mit HTTP 403.
-if [ "${SOFASCORE:-1}" != "1" ]; then
-  schritt "Sofascore" uebersprungen "SOFASCORE=0" 0
+echo; echo "== FotMob / Opta (laufende Saison) =="
+# Einzelkennzahlen der Stufen 1 bis 3 (Paesse, Defensivaktionen, xG, Torwart).
+# Ersetzt seit 31.12.2026 Sofascore, das seit Herbst 2026 mit HTTP 403
+# antwortet. Rund sieben Minuten; eine ausgefallene Liga behaelt ihre Werte
+# vom Vorlauf.
+if [ "${FOTMOB:-1}" != "1" ]; then
+  schritt "FotMob" uebersprungen "FOTMOB=0" 0
 elif [ ! -f "$ROH_NEU" ]; then
-  schritt "Sofascore" uebersprungen "keine Leistungsdaten der laufenden Saison" 0
+  schritt "FotMob" uebersprungen "keine Leistungsdaten der laufenden Saison" 0
 else
+  sammeln "FotMob" env SCOUT_TARGET="$ROH_NEU" "$PY" scripts/fotmob.py
+fi
+
+# Sofascore nur noch auf Wunsch (SOFASCORE=1): ein Probeabruf, kein
+# Dauerfeuer. Liefert die Bundesliga nicht, entfallen die uebrigen Ligen.
+if [ "${SOFASCORE:-0}" = "1" ] && [ -f "$ROH_NEU" ]; then
   t0=$SECONDS
   probe="$(SCOUT_TARGET="$ROH_NEU" "$PY" scripts/sofascore.py --ligen buli --saison "$KURZ_NEU" 2>&1)"
   if printf '%s' "$probe" | grep -q "\[X\]"; then

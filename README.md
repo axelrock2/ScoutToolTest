@@ -136,6 +136,62 @@ Bericht-Dialog den Verein aus der Kaderanalyse nicht erkannte und ohne
 Verein auf „Hamburger SV" aus der Demo zurückfiel — er nutzt jetzt
 denselben Vereinsbezug wie die Akte.
 
+## Quellenprüfung 31.12.2026: FotMob/Opta statt gesperrtem Sofascore
+
+Alle Quellen und die Auswertung wurden hinterfragt. Ergebnis:
+
+| Quelle | Stand | Entscheidung |
+|---|---|---|
+| Transfermarkt | Kader, Marktwerte, Verträge, Einsätze bis zur Oberliga; kein anderer freier Anbieter reicht so tief | bleibt |
+| Sofascore | antwortet seit Herbst 2026 mit HTTP 403; die Sperre wird nicht umgangen | nur noch Saison 2025/26, ohne Defensivwerte |
+| **FotMob (Opta)** | offene JSON-Ligastatistik, alle 16 Ligen der Stufen 1–3, 2025/26 und 2026/27, vom heimischen Anschluss mit gewöhnlichen Abrufen erreichbar | **neu**, wöchentlich (`scripts/fotmob.py`) |
+| FBref | hat im Januar 2026 seine Opta-Werte verloren, nur noch Grundzahlen | keine Verbesserung |
+| Understat | nur xG, nur fünf Ligen | bleibt Zweitquelle |
+| UEFA-Koeffizient (Liganiveau) | enthält bereits 2025/26 | aktuell |
+
+**Gegenprobe an 2025/26** — 8.700 Spieler, die beide Anbieter führen,
+Korrelation der Kennzahlen je 90: xG 1,00, xA 1,00, Abschlussquote 1,00,
+Paraden 1,00, Schlüsselpässe 0,99, Passquote 0,99, lange Bälle 0,98,
+Dribblings 0,94, Großchancen 0,94. Einzige Ausnahme: **Defensivaktionen
+0,74** — und die lag an Sofascore:
+
+- Sofascores `blockedShots` zählt die **eigenen** Schüsse eines Spielers,
+  die geblockt wurden — nicht seine Blocks als Verteidiger. Korrelation mit
+  FotMobs Blocks −0,04, mit den eigenen geblockten Schüssen 0,84; unter den
+  40 höchsten Werten standen 30 Offensivspieler. Die Akte zeigte das als
+  „Geblockte gegnerische Schüsse“.
+- In der **3. Liga** liefert Sofascore weder Tacklings noch
+  Interceptions (219 Stammspieler mit 0).
+
+Seitdem kommen Tacklings, Interceptions, Klärungen und Blocks in beiden
+Saisons von FotMob (freigegeben am 31.12.2026). Wirkung auf 2025/26:
+Innen- und Außenverteidiger im Median ±2 Punkte, 14–15 % um 5 oder mehr,
+höchstens 16; zentrale Mittelfeldspieler ±1, höchstens 18; Stufen 4–5
+unverändert. Wer bei FotMob nicht gefunden wird (73 Stammspieler), behält
+Klärungen von Sofascore, aber keine Blocks — lieber eine Lücke als ein
+falscher Wert.
+
+**Mischnote auch in den Stufen 1–3** (freigegeben am 31.12.2026): 6.860
+statt 3.371 Noten gemischt; in den Stufen 1–3 änderten sich 52 % der
+Noten, 29 % um 5 oder mehr, 5,7 % um 15 oder mehr (bei der Einführung in
+den Stufen 4–5: 6,1 %), höchstens 40.
+
+**Was FotMob nicht führt:** Zweikämpfe, Pässe ins letzte Drittel,
+Ballkontakte, Ballverluste, „ausgespielt worden“. Diese Kennzahlen werden
+für 2026/27 übersprungen und die Gewichte neu verteilt — nie als 0
+gewertet. Ein fehlendes Feld heißt bei FotMob deshalb „unbekannt“, bei
+Sofascore dagegen 0 (Sofascore lässt Nullen weg); `compute_grades.py`
+unterscheidet das (`nur_belegte`). Verhinderte Tore und Paraden führt
+FotMob nur für Torhüter mit rund 60 % der Spielzeit, xG nicht in 3. Liga
+und Chance Liga.
+
+**Bewertungskriterien.** Das Modell folgt der üblichen Methode der
+Datenscouts (Werte je 90 Minuten, Percentile je Position und Liga,
+Mindestspielzeit, Ligaumrechnung, Mischung mit der Vorsaison als Schutz vor
+kleinen Stichproben). Ballbesitz-bereinigte Defensivwerte (PAdj) wurden
+geprüft und bewusst nicht eingebaut: sie sind unter Analysten umstritten,
+weil sie Spieler ballbesitzarmer Mannschaften unterbewerten.
+
 ## Ligen
 
 | Land | Ligen |
@@ -171,6 +227,7 @@ Spielerakte unter *Datenherkunft*, in Kurzform auf der Startseite.
 | **erhoben** | Transfermarkt · Vereinsseite *Vertragsende* | Auslaufender Vertrag, Vertragsoption, Leihe |
 | **erhoben** | [Understat](https://understat.com) | xG, npxG, xA, Schlüsselpässe, Schüsse, Aufbaubeteiligung *(nur 5 Ligen)* |
 | **erhoben** | [Sofascore](https://www.sofascore.com) | über fünfzig Zählwerte: Zweikämpfe, Tacklings, Interceptions, Klärungen, Passquote, lange Bälle, Flanken, Schlüsselpässe, Großchancen, xG/xA, Schüsse, Dribblings, Ballkontakte, Paraden, verhinderte Tore, Fouls *(16 Ligen bis zur 3. Liga; nachgerechnet gegen FotMob/Opta)* |
+| **erhoben** | [FotMob](https://www.fotmob.com) · Opta | Einzelkennzahlen der laufenden Saison (16 Ligen bis zur 3. Liga) und Tacklings, Interceptions, Klärungen, Blocks beider Saisons — siehe *Quellenprüfung 31.12.2026* |
 | **erhoben** | Transfermarkt · Bilder | Spielerfoto, Vereinswappen *(per Verweis, nicht gespeichert)* |
 | **berechnet** | dieses Werkzeug | Liga-Note, Potenzial-Note, Team-Note, Percentile, Liganiveau, Unterbewertet-Index |
 | **fehlt** | — | Zweikämpfe unterhalb der 3. Liga, Klärungen, Passquote, Laufleistung, Gewicht |
@@ -857,13 +914,13 @@ Regeln, jede mit Grund:
   Ligen 142 Spieler.
 - **Die alte Note wird vorher auf das Niveau der Liga der neuen Saison
   umgerechnet** — dieselbe Formel und Schwelle wie überall im Werkzeug.
-- **Ligen mit Sofascore-Kennzahlen (bis zur 3. Liga) bleiben vorerst bei
-  2025/26.** Sofascore antwortet seit Herbst 2026 mit HTTP 403; eine neue
-  Note nur aus Transfermarkt-Werten wäre ein anderes Notenmodell als die
-  alte. Kader, Marktwerte und die Leistungszeile 2026/27 sind dort trotzdem
-  aktuell. Freischalten lässt sich die Mischung mit
-  `MISCH_SOFASCORE_LIGEN=1`, sobald Werte der neuen Saison vorliegen —
-  vorher die Wirkung messen.
+- **Ligen mit Einzelkennzahlen (bis zur 3. Liga) werden seit 31.12.2026
+  ebenfalls gemischt** — mit den Werten 2026/27 von FotMob/Opta, weil
+  Sofascore seit Herbst 2026 mit HTTP 403 antwortet. Bis dahin galt dort
+  2025/26, weil eine Note nur aus Transfermarkt-Werten ein anderes
+  Notenmodell gewesen wäre. Fehlen einer Liga die Einzelkennzahlen der
+  laufenden Saison, bleibt sie bei der alten Note (`notenbasis.gehalten`).
+  Zum Vergleich: `MISCH_HALTEN=1` hält alle diese Ligen fest.
 - **Kennzahlen, Teilnoten und Stärkenprofil bleiben die der Saison 2025/26.**
   Die Akte sagt das und nennt die Zusammensetzung, etwa „Note 70 = 75 % × 84
   aus 2025/26 (Oberliga Westfalen, 2.967 Min., umgerechnet von 88) + 25 % ×
@@ -1087,12 +1144,11 @@ je Position Startelf, Nr. 2 und Nr. 3.
 
 - **Grundlage ist die reine Saisonnote**, nicht die Mischnote: derselbe
   Notenlauf über die Leistungsdaten 2026/27, ab 450 Ligaminuten.
-- **In den Ligen mit Sofascore-Kennzahlen** beruht sie vorerst nur auf
-  Transfermarkt-Werten — im Mittel 5 statt 10 Kennzahlen; in der Bundesliga
-  liegt sie im Schnitt 16 Punkte neben der Note 2025/26. Die Seite sagt das
-  über jeder solchen Liste. Liefert Sofascore wieder, rechnet der Wochenlauf
-  dessen Werte von selbst ein, und die Kennzeichnung verschwindet Liga für
-  Liga. Die Note in der Akte bleibt dort bei 2025/26.
+- **In den Stufen 1 bis 3** rechnet sie seit 31.12.2026 mit den
+  Einzelkennzahlen von FotMob/Opta. Bis dahin beruhte sie dort nur auf
+  Transfermarkt-Werten (im Mittel 5 statt 10 Kennzahlen) und war so
+  gekennzeichnet; die Kennzeichnung erscheint wieder, falls einer Liga die
+  FotMob-Werte fehlen.
 - **Spieler, die bisher ohne Note im Kader stehen**, sind dabei — 483 mit
   mindestens 450 Minuten, vor allem Neuzugänge in den Profiligen. Sie tragen
   „ohne Akte", der Klick führt zu ihrem Transfermarkt-Profil.
@@ -1957,7 +2013,8 @@ Rechenzentren nicht (siehe unten).
 |---|---|---|---|
 | Heutige Kader, Marktwerte, Wechsel | jede Woche | rund 670 | ~17 min |
 | Leistungsdaten der laufenden Saison | jede Woche | rund 1.300 | ~32 min |
-| Sofascore, ein Probeabruf | jede Woche | 1 | Sekunden |
+| FotMob/Opta, Einzelkennzahlen Stufe 1–3 | jede Woche | rund 400 | ~7 min |
+| Sofascore, ein Probeabruf | nur mit `SOFASCORE=1` (seit 31.12.2026) | 1 | Sekunden |
 | Vertragsenden, Leihverträge, Fotos | in den Transferperioden | rund 2.200 | ~60 min |
 | Noten, Mischnote, Syntaxprüfung | jede Woche | — | ~1 min |
 | Committen und übertragen | jede Woche | — | Sekunden |

@@ -1512,8 +1512,10 @@ function zeigeAltersHinweis(tage){
 /* ---------- Mischnote: Notensaison plus laufende Saison --------------
    Seit dem 02.11.2026 zaehlt die laufende Saison nach Einsatzminuten mit
    (scripts/mische_noten.py): Note = (Minuten neu x Note neu + K x Note alt)
-   / (Minuten neu + K), K = 1.800. Ab 450 Minuten, in den Ligen mit
-   Sofascore-Kennzahlen vorerst nicht. Jede Akte nennt die Zusammensetzung. */
+   / (Minuten neu + K), K = 1.800. Ab 450 Minuten. Seit dem 31.12.2026 auch in
+   den Stufen 1 bis 3: deren Einzelkennzahlen der laufenden Saison kommen von
+   FotMob/Opta, weil Sofascore seit Herbst 2026 sperrt. Ligen ohne solche
+   Werte stehen in nb.gehalten und behalten die alte Note. */
 function notenSaisonText(){
   const nb=window.NOTENBASIS;
   return nb&&nb.neu?(dataSaison||nb.alt)+' + '+nb.neu:(dataSaison||'—');
@@ -1523,7 +1525,9 @@ function notenBasisText(){
   if(!nb)return '';
   return 'Noten: '+nb.alt+' und '+nb.neu+' nach Einsatzminuten gemischt (K = '
     +Number(nb.k).toLocaleString('de-DE')+' Minuten), die laufende Saison ab '+nb.mindestminuten
-    +' Minuten. In den Ligen mit Sofascore-Kennzahlen gilt vorerst '+nb.alt+'.';
+    +' Minuten.'+((nb.gehalten||[]).length
+      ?' In '+nb.gehalten.length+' Ligen ohne Einzelkennzahlen der laufenden Saison gilt vorerst '+nb.alt+'.'
+      :' Einzelkennzahlen der laufenden Saison in den Stufen 1–3: FotMob/Opta.');
 }
 /* Satz zur Herkunft der Note fuer die Akte - oder null, wenn die Note
    unveraendert aus der Notensaison stammt und nichts dazu zu sagen ist. */
@@ -1543,7 +1547,7 @@ function mischZeile(p){
       ||(nb.gehalten||[]).indexOf(p.liga_id)>=0;
     return 'Note aus '+nb.alt+(p.note_club?' bei '+vglEsc(p.note_club)+' · '+vglEsc(p.note_liga):'')+' — '
       +(gehalten&&min>=nb.mindestminuten
-        ?nb.neu+' zählt in dieser Liga noch nicht mit: Sofascore liefert derzeit keine Werte der laufenden Saison.'
+        ?nb.neu+' zählt in dieser Liga noch nicht mit: für die laufende Saison liegen dort noch keine Einzelkennzahlen vor.'
         :nb.neu+' bisher '+zahl(min)+' Min., die Mischung beginnt ab '+nb.mindestminuten+'.');
   }
   return null;
@@ -2777,9 +2781,10 @@ const TT_KATEGORIEN=[
    LAUFENDEN Saison (ab 450 Minuten), dazu je Position die zwei
    Naechstbesten - einmal alle, einmal die Juengsten (U23, umschaltbar U21).
    Grundlage ist die reine Saisonnote aus scripts/mische_noten.py
-   (saison_neu), nicht die Mischnote. In den Ligen mit Sofascore-Kennzahlen
-   beruht sie vorerst nur auf Transfermarkt-Werten und ist so gekennzeichnet;
-   liefert Sofascore wieder, fliessen dessen Werte von selbst ein. Spieler,
+   (saison_neu), nicht die Mischnote. In den Stufen 1 bis 3 rechnet sie seit
+   31.12.2026 mit den Einzelkennzahlen von FotMob/Opta; eine Liga, fuer die
+   diese fehlen, beruht nur auf Transfermarkt-Werten und ist so
+   gekennzeichnet (saison_tm_ligen). Spieler,
    die dort noch ohne Note im Kader stehen, sind dabei - "ohne Akte", der
    Klick fuehrt zu Transfermarkt. */
 const ttSaisonSort=(a,b)=>b.ln-a.ln||(b.minuten26||0)-(a.minuten26||0);
@@ -3113,9 +3118,9 @@ function ttHTML(a,l){
   if(kat.saison){
     const nb=window.NOTENBASIS||{}, tm=(nb.saison_tm_ligen||[]).indexOf(l.id)>=0;
     if(tm)warnungen.push('Die Note '+vglEsc(nb.neu||'')+' beruht in dieser Liga vorerst nur auf '
-      +'Transfermarkt-Werten — im Mittel 5 statt 10 Kennzahlen. Sofascore liefert derzeit keine Werte '
-      +'der laufenden Saison; sobald es wieder liefert, fließen sie von selbst ein. Die Note in der '
-      +'Akte bleibt hier bei '+vglEsc(dataSaison||'')+'.');
+      +'Transfermarkt-Werten — im Mittel 5 statt 10 Kennzahlen. Für die laufende Saison liegen hier '
+      +'noch keine Einzelkennzahlen (FotMob/Opta) vor; sobald sie vorliegen, fließen sie von selbst ein. '
+      +'Die Note in der Akte bleibt hier bei '+vglEsc(dataSaison||'')+'.');
     const ohne=a.plaetze.filter(pl=>pl.start&&pl.start.ohneAkte).length
       +Object.values(a.weitere||{}).reduce((n,l)=>n+l.filter(p=>p.ohneAkte).length,0);
     if(ohne)warnungen.push(ohne+(ohne===1?' Spieler steht':' Spieler stehen')+' bisher ohne Note im Kader („ohne Akte“) — '
@@ -3180,7 +3185,7 @@ function erklTopTeam(id){
       +(d.als?' — aufgerückt, eigentlich '+vglEsc(posName(p.pos)):''))
     +erklZeile('Verein',vglEsc(p.club))
     +(kat.saison?erklZeile('Note '+vglEsc((window.NOTENBASIS||{}).neu||''),p.ln+' — '+(p.saisonTm
-        ?'nur aus Transfermarkt-Werten (Sofascore liefert derzeit nicht)':'aus allen Kennzahlen der Liga'))
+        ?'nur aus Transfermarkt-Werten (keine Einzelkennzahlen der laufenden Saison)':'aus allen Kennzahlen der Liga'))
       +erklZeile('Mischnote',p.ohneAkte?'keine — bisher ohne Note im Kader':String(p.lnMisch))
       +erklZeile('Spielzeit',ttMin(p)+' Ligaminuten in der laufenden Saison')
       :'')
@@ -5298,8 +5303,10 @@ function zweikampfAbschnitt(p){
       +'<span class="zk-wert">'+f(d.l)+'</span></div>'
     +vergleich
     +'<div class="param-erklaerung" style="margin-top:12px">'+d.n+' Zweikämpfe in '
-      +d.m.toLocaleString('de-DE')+' Minuten · '+p90(d.t)+' Tacklings und '+p90(d.i)
-      +' Interceptions je 90 Min. Quelle: Sofascore, '+liga+'. '+zkNotenText(p,d)+'</div></div>';
+      +d.m.toLocaleString('de-DE')+' Minuten'
+      +(d.t==null?'':' · '+p90(d.t)+' Tacklings und '+p90(d.i)+' Interceptions je 90 Min.')
+      +' Quelle: Sofascore'+(d.dq==='fotmob'?' (Zweikämpfe), FotMob/Opta (Tacklings, Interceptions)':'')
+      +', '+liga+'. '+zkNotenText(p,d)+'</div></div>';
 }
 
 /* ---------- Kennzahlenblöcke der Akte (Sofascore) -------------------------
@@ -5463,7 +5470,8 @@ function metrikAbschnitt(p){
     : 'Für einen Percentilvergleich sind zu wenige Spieler dieser Position '
       +'in der '+liga+' erfasst — es stehen nur die Rohwerte.';
   return '<div class="sec">'+titel
-    +'<div class="param-erklaerung">Zählwerte von Sofascore, auf 90 Minuten '
+    +'<div class="param-erklaerung">Zählwerte von Sofascore (Tacklings, Interceptions, Klärungen '
+    +'und Blocks von FotMob/Opta), auf 90 Minuten '
     +'gerechnet. Links der Rohwert, rechts das Percentil. '+basis+' '
     +'Graue Balken sind reine Mengenangaben ohne Wertung — 1,5 Paraden je 90 '
     +'Minuten heißen nicht, dass ein Torwart schlechter hält, sondern dass '
@@ -6393,7 +6401,8 @@ function erklMetrik(k,mitKlick){
     +'<dl>'+erklZeile('Rechnung',rechnung)+erklZeile('Lesart',lesart)
     +erklZeile('Vergleich',vergleich)
     +(p?erklZeile('Note',inNote?'Geht in die Liga-Note ein':'Geht nicht in die Note ein'):'')
-    +erklZeile('Quelle','Sofascore, Saison '+(METRIK.saison||dataSaison||''))+'</dl>'
+    +erklZeile('Quelle',(['tkl90','int90','klr90','blk90'].indexOf(f.k)>=0?'FotMob/Opta':'Sofascore')
+      +', Saison '+(METRIK.saison||dataSaison||''))+'</dl>'
     +(mitKlick?'<div class="erkl-fuss">Ein Klick zeigt, wie die ganze Liga verteilt ist.</div>':'');
 }
 
@@ -7508,7 +7517,7 @@ function berichtKennzahlen(p){
   return '<h3>Kennzahlen · Saison '+vglEsc(METRIK.saison||dataSaison||'')+'</h3>'
     +'<p style="font-size:8.5pt;color:#666;margin:0 0 4px">Rohwert und Percentil'
     +(gruppe_n>=5?' unter '+gruppe_n+' Spielern der Gruppe '+gruppe+' in der '+vglEsc(liga)+' (ab '
-      +(window.MIN_MINUTEN||450)+' Minuten)':'')+'. Grau: Mengenangabe ohne Wertung. Quelle: Sofascore.</p>'+bloecke;
+      +(window.MIN_MINUTEN||450)+' Minuten)':'')+'. Grau: Mengenangabe ohne Wertung. Quelle: Sofascore; Tacklings, Interceptions, Klärungen und Blocks: FotMob/Opta.</p>'+bloecke;
 }
 function berichtRollen(p){
   const r=rollenFuer(p);
