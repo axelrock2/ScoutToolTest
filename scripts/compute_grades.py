@@ -258,7 +258,7 @@ KENNZAHL_ERKLAERUNG = {
     "Disziplin (Karten inv.)": "Karten je 90 Minuten (Transfermarkt): Gelb zählt 1, Gelb-Rot 2, Rot 3. Weniger ist besser.",
     "Torgefahr bei Standards": "Tore je 90 Minuten (Transfermarkt). Bei Innenverteidigern fallen sie fast nur nach Standards — gezählt werden aber alle Tore.",
     "Zweikampfquote": "Gewonnene Zweikämpfe am Boden und in der Luft in Prozent aller seiner Zweikämpfe (Sofascore). Zählt erst ab 40 Zweikämpfen.",
-    "Defensivaktionen / 90": "Tacklings, Interceptions, Klärungen und geblockte Schüsse zusammen, je 90 Minuten (Sofascore). Zusammengefasst, damit die Note nicht an einer einzelnen Zählweise hängt.",
+    "Defensivaktionen / 90": "Tacklings, Interceptions, Klärungen und geblockte gegnerische Schüsse zusammen, je 90 Minuten (FotMob/Opta). Zusammengefasst, damit die Note nicht an einer einzelnen Zählweise hängt.",
     "Passquote": "Angekommene Pässe in Prozent aller Pässe (Sofascore), ab 100 Pässen. Belohnt auch den sicheren Querpass — zusammen mit den Pässen im letzten Drittel lesen.",
     "Ballverluste je 100 Kontakte": "Wie oft er den Ball verliert, bezogen auf 100 Ballkontakte (Sofascore), ab 100 Kontakten. Weniger ist besser.",
     "Schlüsselpässe / 90": "Pässe, die direkt zu einem Torschuss eines Mitspielers führen, je 90 Minuten (Sofascore).",
@@ -565,6 +565,86 @@ def _quote(treffer, gesamt, mindest):
     return round(100.0 * treffer / gesamt, 1)
 
 
+# Rohfelder, aus denen eine Kennzahl entsteht. Gebraucht nur fuer Werte
+# von FotMob: dort heisst ein FEHLENDES Feld "unbekannt" (FotMob fuehrt
+# etwa keine Zweikaempfe), bei Sofascore dagegen 0 - Sofascore laesst
+# Nullen weg. Ohne diese Unterscheidung stuende bei jedem FotMob-Spieler
+# "0 Paesse ins letzte Drittel" und zoege seine Note nach unten.
+ROH_FUER = {
+    "tore90": ("tore",), "sch90": ("sch",), "gcv90": ("gcv",),
+    "vorl90": ("vorl",), "skp90": ("skp",), "gck90": ("gck",),
+    "fa90": ("fa",), "pa90": ("pa",), "pd90": ("pd",), "la90": ("la",),
+    "zg90": ("zg",), "kg90": ("kg",), "tkl90": ("tkl",), "int90": ("int",),
+    "klr90": ("klr",), "blk90": ("blk",), "bg390": ("bg3",),
+    "ausg90": ("ausg",), "ftor": ("ftor",), "dr90": ("dr",),
+    "kon90": ("kon",), "fo90": ("fo",), "gef90": ("gef",), "abs90": ("abs",),
+    "schq": ("tore", "sch"), "schtq": ("scht", "sch"), "pq": ("pa", "pg"),
+    "lq": ("la", "lb"), "kq": ("kg", "kv"), "bv100": ("bv", "kon"),
+    "zq": ("zg", "zq"), "bq": ("bg", "bq"), "drq": ("dr", "drq"),
+    "fq": ("fa", "fq"),
+    "par90": ("par",), "geg90": ("geg",), "hoch90": ("hoch",),
+    "phalt": ("pgehalten",), "zu0q": ("zu0", "sp"), "rausq": ("rausok", "raus"),
+    # Notenkennzahlen
+    "passquote": ("pa", "pg"), "letztes_drittel90": ("pd",),
+    "lange_baelle_quote": ("la", "lb"), "schluesselpaesse90": ("skp",),
+    "grosschancen90": ("gck",), "abschlussquote": ("tore", "sch"),
+    "defensivaktionen90": ("tkl", "int", "klr", "blk"),
+    "ausgespielt90": ("ausg",), "ballverluste100": ("bv", "kon"),
+    "dribbelquote": ("dr", "drq"), "paradenquote": ("par", "geg"),
+}
+
+
+# Defensivwerte kommen seit 31.12.2026 von FotMob (Opta), auch dort, wo
+# sonst Sofascore-Werte vorliegen. Zwei Fehler gaben den Ausschlag, beide
+# an der Saison 2025/26 gemessen (8.700 Spieler in beiden Quellen):
+#   * Sofascores "blockedShots" zaehlt die EIGENEN Schuesse eines Spielers,
+#     die geblockt wurden - nicht seine Blocks als Verteidiger. Korrelation
+#     mit FotMobs Blocks -0,04, mit den eigenen geblockten Schuessen 0,84;
+#     unter den 40 hoechsten Werten standen 30 Offensivspieler.
+#   * In der 3. Liga liefert Sofascore weder Tacklings noch Interceptions
+#     (219 Stammspieler mit 0, FotMob: bis zu 102).
+# Wer in FotMob nicht gefunden wird, behaelt Klaerungen von Sofascore, aber
+# keine Blocks (und in der 3. Liga keine Tacklings/Interceptions): lieber
+# eine Luecke als ein falscher Wert. Vergleich: SCOUT_DEF_SOFASCORE=1.
+DEFENSIV_ROH = ("tkl", "int", "klr", "blk")
+
+
+def einzelwerte(s: dict) -> dict:
+    """Die individuellen Rohsummen eines Spielers: Sofascore, sonst FotMob."""
+    sofa, fm = s.get("sofa"), s.get("fotmob")
+    if not sofa:
+        return fm or {}
+    if os.environ.get("SCOUT_DEF_SOFASCORE"):
+        return sofa
+    out = dict(sofa)
+    if fm and (fm.get("min") or 0) >= 90 and sofa.get("min") \
+            and all(k in fm for k in DEFENSIV_ROH):
+        # Auf die Sofascore-Minuten umgerechnet, damit der Wert je 90
+        # genau dem von FotMob entspricht.
+        f = sofa["min"] / fm["min"]
+        for k in DEFENSIV_ROH:
+            out[k] = int(round(fm[k] * f))
+        out["def_quelle"] = "fotmob"
+    else:
+        out["_fehlt"] = ["blk"] + (["tkl", "int"] if s.get("liga_id") == "l3" else [])
+    return out
+
+
+def nur_belegte(w: dict, roh: dict) -> dict:
+    """Streicht Kennzahlen, deren Rohfelder unbekannt sind.
+
+    Bei FotMob heisst ein fehlendes Feld "unbekannt", bei Sofascore 0;
+    ausdruecklich unbekannt ist ausserdem, was in "_fehlt" steht.
+    """
+    fehlt = set(roh.get("_fehlt") or ())
+    if roh.get("quelle") != "fotmob" and not fehlt:
+        return w
+    nur_vorhandene = roh.get("quelle") == "fotmob"
+    return {k: v for k, v in w.items()
+            if not any(f in fehlt or (nur_vorhandene and f not in roh)
+                       for f in ROH_FUER.get(k, ()))}
+
+
 def metrikwerte(sofa: dict, gruppe: str) -> dict:
     """Fertige Kennzahlen eines Spielers aus den Sofascore-Rohsummen.
 
@@ -647,6 +727,7 @@ def metrikwerte(sofa: dict, gruppe: str) -> dict:
             "rausq":  _quote(g("rausok"), g("raus"), MIN_BASIS["rausq"]),
         })
 
+    w = nur_belegte(w, sofa)
     bloecke = set(BLOECKE_JE_GRUPPE.get(gruppe, BLOECKE_JE_GRUPPE["ZM"]))
     out = {}
     for s, _name, bereich, _art, _hoch, nk in METRIKEN:
@@ -788,7 +869,11 @@ HERKUNFT = {
                    "Ballverluste", "Paraden", "verhinderte Tore",
                    "Zu-Null-Spiele", "Herauslaufen", "Fouls"],
         "hinweis": "Saison 2025/26 wie die Noten, 16 Ligen (alle ersten und "
-                   "zweiten Ligen sowie die 3. Liga). Für Regional- und "
+                   "zweiten Ligen sowie die 3. Liga). Seit Herbst 2026 sperrt "
+                   "Sofascore automatisierte Abrufe (HTTP 403); die laufende "
+                   "Saison kommt deshalb von FotMob/Opta (siehe dort), ebenso "
+                   "seit 31.12.2026 Tacklings, Interceptions, Klärungen und "
+                   "Blocks beider Saisons. Für Regional- und "
                    "Oberligen führt Sofascore keine Spielerstatistik; xG und "
                    "xA fehlen zusätzlich in 3. Liga, LaLiga 2 und Ligue 2. "
                    "In die Liga-Note gehen davon die Zweikampfquote, "
@@ -804,6 +889,35 @@ HERKUNFT = {
                    "Die Zählwerte dagegen sind gegen FotMob (Opta) "
                    "nachgerechnet – siehe „Gegenprobe“.",
     },
+    "fotmob": {
+        "name": "FotMob · Opta",
+        "url": "https://www.fotmob.com",
+        "art": "erhoben",
+        "felder": ["Tacklings", "Interceptions", "Klärungen",
+                   "geblockte gegnerische Schüsse", "Passquote",
+                   "lange Bälle", "Torchancen kreiert", "Großchancen",
+                   "xG", "xA", "Schüsse", "Abschlussquote", "Dribblings",
+                   "Paraden", "verhinderte Tore", "Fouls"],
+        "hinweis": "Offene Ligastatistik von FotMob, erfasst von Opta (Stats "
+                   "Perform). 16 Ligen der Stufen 1 bis 3, wöchentlich. "
+                   "Quelle der laufenden Saison 2026/27 und der "
+                   "Defensivwerte beider Saisons. Gegengeprüft an 2025/26 "
+                   "mit Sofascore, 8.700 Spieler: xG und xA 1,00, Pässe "
+                   "0,99, Torchancen 0,99, Paraden 1,00, Abschlussquote "
+                   "1,00. Zwei Abweichungen gaben den Ausschlag für FotMob "
+                   "bei den Defensivwerten: Sofascores „geblockte Schüsse“ "
+                   "zählen die eigenen geblockten Schüsse (Korrelation mit "
+                   "FotMobs Blocks −0,04; 30 der 40 höchsten Werte bei "
+                   "Offensivspielern), und in der 3. Liga fehlen bei "
+                   "Sofascore Tacklings und Interceptions ganz. FotMob "
+                   "führt keine Zweikämpfe, Pässe ins letzte Drittel, "
+                   "Ballverluste und „ausgespielt worden“ – diese "
+                   "Kennzahlen werden für 2026/27 übersprungen, nicht als 0 "
+                   "gewertet. Verhinderte Tore und Paraden nur für "
+                   "Torhüter mit rund 60 % der Spielzeit; xG fehlt in 3. "
+                   "Liga und Chance Liga. Die FotMob-Spielnote wird nicht "
+                   "verwendet.",
+    },
     "understat": {
         "name": "Understat",
         "url": "https://understat.com",
@@ -811,8 +925,8 @@ HERKUNFT = {
         "felder": ["xG", "npxG", "xA", "Schlüsselpässe", "Schüsse",
                    "Aufbaubeteiligung"],
         "hinweis": "Nur die fünf großen ersten Ligen. Geht NICHT in die "
-                   "Liga-Note ein – dort zählt das xG von Sofascore, das für "
-                   "13 Ligen vorliegt. Understat steht als zweite Quelle "
+                   "Liga-Note ein – dort zählt das xG von Sofascore (2025/26) "
+                   "und FotMob/Opta (2026/27). Understat steht als zweite Quelle "
                    "daneben, weil es npxG (ohne Elfmeter) und die "
                    "Aufbaubeteiligung führt, die Sofascore nicht hat.",
     },
@@ -881,7 +995,7 @@ def kennwerte(s: dict) -> dict | None:
     d = s.get("duelle") or {}
     if d.get("quote") is not None and (d.get("gesamt") or 0) >= MIN_DUELLE:
         werte["zweikampfquote"] = float(d["quote"])
-    werte.update(sofa_kennwerte(s.get("sofa") or {}, minuten))
+    werte.update(sofa_kennwerte(einzelwerte(s), minuten))
     return werte
 
 
@@ -947,7 +1061,7 @@ def sofa_kennwerte(sofa: dict, tm_minuten: int) -> dict:
         w["verhinderte_tore90"] = float(sofa["vth"]) / p90
     if g("par") + g("geg") >= 20:
         w["paradenquote"] = 100.0 * g("par") / (g("par") + g("geg"))
-    return w
+    return nur_belegte(w, sofa)
 
 
 def percentil(wert: float, alle: list[float], hoeher_besser: bool) -> int:
@@ -1139,7 +1253,7 @@ def main() -> int:
                 "_ns": stufe_note,
                 # Rohsummen von Sofascore. Wandern nicht in players.json,
                 # sondern in data/metriken.json - siehe METRIKEN.
-                "_sofa": s.get("sofa"),
+                "_sofa": einzelwerte(s) or None,
                 "age": alter,
                 # Absicherung: durch die frueher spaltenbasierte Erkennung
                 # steckte in "fuss" teils die Koerpergroesse. Nur echte
@@ -1242,8 +1356,17 @@ def main() -> int:
                 **({"duelle": {
                     "q": s["duelle"]["quote"], "n": s["duelle"]["gesamt"],
                     "b": s["duelle"]["boden_quote"], "l": s["duelle"]["luft_quote"],
-                    "t": s["duelle"]["tacklings"], "i": s["duelle"]["interceptions"],
-                    "m": s["duelle"]["minuten"]}} if s.get("duelle") else {}),
+                    "m": s["duelle"]["minuten"],
+                    # Tacklings und Interceptions wie in der Note: von
+                    # FotMob, wo vorhanden (siehe einzelwerte); in der 3. Liga
+                    # ohne FotMob-Treffer gar nicht, weil Sofascore dort 0
+                    # meldet.
+                    **(lambda e: {"t": e["tkl"], "i": e["int"], "dq": "fotmob"}
+                       if e.get("def_quelle") == "fotmob"
+                       else ({} if "tkl" in (e.get("_fehlt") or ())
+                             else {"t": s["duelle"]["tacklings"],
+                                   "i": s["duelle"]["interceptions"]}))(einzelwerte(s))}}
+                   if s.get("duelle") else {}),
                 # flags und fazit entstehen im Frontend (flagsFuer/fazitFuer).
                 # Als Text mitgeliefert waeren sie rund 8 MB - fast die
                 # Haelfte der Datei - obwohl sie nur beim Oeffnen eines
@@ -1528,7 +1651,9 @@ def main() -> int:
             "stand": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "saison": roh.get("saison"),
             "quelle": "sofascore",
-            "hinweis": ("Zählwerte von Sofascore, Saison wie die Noten. "
+            "hinweis": ("Zählwerte von Sofascore, Saison wie die Noten; "
+                        "Tacklings, Interceptions, Klärungen und Blocks von "
+                        "FotMob/Opta (siehe einzelwerte). "
                         "Gehen NICHT in die Note ein. Percentile rechnet "
                         "das Frontend je Liga der Note und Positionsgruppe, "
                         "nur aus Spielern ab " + str(MIN_MINUTEN) + " Minuten."),

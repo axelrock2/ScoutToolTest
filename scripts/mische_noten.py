@@ -23,11 +23,13 @@ Regeln, jede mit Grund:
   - Die alte Note wird vorher auf das Niveau der Liga der neuen Saison
     umgerechnet - dieselbe Formel und Schwelle wie im Frontend
     (0,55 Punkte je Niveaupunkt, erst ab 6 Punkten Abstand).
-  - Ligen mit Sofascore-Kennzahlen (bis zur 3. Liga) bleiben vorerst bei der
-    alten Note: Sofascore liefert seit Herbst 2026 nicht mehr, und eine neue
-    Note nur aus Transfermarkt-Werten waere ein anderes Notenmodell als die
-    alte. Freischalten mit MISCH_SOFASCORE_LIGEN=1, sobald die Werte der
-    neuen Saison vorliegen - vorher die Wirkung messen.
+  - Ligen mit Einzelkennzahlen (bis zur 3. Liga) werden nur gemischt, wenn
+    die laufende Saison dort ebenfalls Einzelkennzahlen hat - seit
+    31.12.2026 von FotMob (Opta), weil Sofascore seit Herbst 2026 nicht
+    mehr liefert. Eine neue Note nur aus Transfermarkt-Werten waere ein
+    anderes Notenmodell als die alte; solche Ligen bleiben bei der alten
+    Note. MISCH_HALTEN=1 haelt zum Vergleich alle diese Ligen fest,
+    MISCH_SOFASCORE_LIGEN=1 mischt sie alle.
   - Kennzahlen, Teilnoten und Leistungsdaten der alten Saison bleiben
     unveraendert stehen; die Akte nennt, woraus sich die Note zusammensetzt.
 
@@ -130,6 +132,11 @@ def main() -> int:
     with gzip.open(roh_neu, "rt", encoding="utf-8") as fh:
         roh = json.load(fh)
     mit_sofa = os.environ.get("MISCH_SOFASCORE_LIGEN") == "1"
+    # Ligen, fuer die die laufende Saison Einzelkennzahlen hat (Sofascore
+    # oder FotMob). Nur sie werden gemischt - sonst stuende eine Note aus
+    # Zweikampf-, Pass- und Torwartwerten neben einer aus Toren allein.
+    einzel_ligen = set() if os.environ.get("MISCH_HALTEN") == "1" else \
+        {s["liga_id"] for s in roh["spieler"] if s.get("sofa") or s.get("fotmob")}
 
     neu_d = neue_saison_bewerten(roh_neu)
     min_min = d.get("mindestminuten") or 450
@@ -155,7 +162,7 @@ def main() -> int:
     # In den Sofascore-Ligen beruht sie vorerst nur auf Transfermarkt-Werten
     # ("tm"); liefert Sofascore wieder, rechnet compute_grades.py die Werte
     # von selbst ein und die Kennzeichnung entfaellt - Liga fuer Liga.
-    sofa_ligen = {s["liga_id"] for s in roh["spieler"] if s.get("sofa")}
+    sofa_ligen = {s["liga_id"] for s in roh["spieler"] if s.get("sofa") or s.get("fotmob")}
     tm_ligen = sorted(l for l in SOFASCORE_LIGEN if l not in sofa_ligen)
     for n in neu_d["players"]:
         if not n.get("belastbar"):
@@ -183,7 +190,7 @@ def main() -> int:
 
         if not n.get("belastbar"):
             continue                          # unter der Mindestspielzeit: alte Note bleibt
-        if lid in SOFASCORE_LIGEN and not mit_sofa:
+        if lid in SOFASCORE_LIGEN and not mit_sofa and lid not in einzel_ligen:
             zaehl["gehalten"] += 1
             continue
         neu_info = {"ln": n["ln"], "min": n["minuten"], "liga": lname.get(lid, n.get("liga")),
@@ -262,7 +269,11 @@ def main() -> int:
     d["notenbasis"] = {
         "alt": d.get("saison"), "neu": saison_neu, "k": K, "mindestminuten": min_min,
         "stand_neu": roh.get("stand"), "spieltage": spieltage,
-        "gehalten": sorted(SOFASCORE_LIGEN) if not mit_sofa else [],
+        "gehalten": sorted(SOFASCORE_LIGEN - einzel_ligen) if not mit_sofa else [],
+        "einzel_quelle": {l: ("sofascore" if any(s.get("sofa") for s in roh["spieler"]
+                                                  if s["liga_id"] == l) else "fotmob")
+                          for l in sorted(einzel_ligen & SOFASCORE_LIGEN)},
+        "fotmob_stand": roh.get("fotmob_stand"),
         "gemischt": zaehl["gemischt"],
         "saison_tm_ligen": tm_ligen,
         "saison_ohne_akte": sum(1 for o in ohne.values() if o.get("saison_neu")),
@@ -272,7 +283,7 @@ def main() -> int:
         json.dump(d, fh, ensure_ascii=False, separators=(",", ":"))
     print(f"Mischnote {d.get('saison')} + {saison_neu} (K = {K}): {zaehl['gemischt']} gemischt, "
           f"{zaehl['nur_neu_war_duenn']} bisher duenn, {zaehl['nur_neu_aufgenommen']} neu bewertet, "
-          f"{zaehl['gehalten']} in Sofascore-Ligen gehalten.")
+          f"{zaehl['gehalten']} in Ligen ohne Einzelkennzahlen gehalten.")
     return 0
 
 
