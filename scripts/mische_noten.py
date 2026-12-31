@@ -123,7 +123,7 @@ def main() -> int:
         # mischte dieses Skript 2025/26 mit 2027/28 und liesse eine ganze
         # Saison aus. Lieber ungemischt lassen und es sagen.
         print(f"Saisonwechsel noetig: Notensaison {d.get('saison')}, laufend {neu_jahr} - "
-              f"Note bleibt ungemischt, bis {neu_jahr - 1} Notensaison ist.")
+              f"Note bleibt ungemischt, bis {neu_jahr - 1} Notensaison ist (scripts/saisonwechsel.py).")
         return 0
     roh_neu = os.environ.get("MISCH_ROH") or os.path.join(DATEN, f"players_raw_{neu_jahr}.json.gz")
     if not os.path.exists(roh_neu):

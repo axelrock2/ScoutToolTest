@@ -932,11 +932,36 @@ bewertet die laufende Saison mit demselben Notenlauf in eine Zwischendatei
 und verrechnet beide in `data/players.json`. Die Leistungsdaten der
 laufenden Saison liegen in `data/players_raw_2026.json.gz`.
 
-**Offen für Juli 2027:** Dann ist 2026/27 abgeschlossen und muss selbst zur
-Notensaison werden. Dieser Wechsel ist noch nicht automatisiert. Bis dahin
-läuft alles von selbst; ab Juli 2027 lässt `mische_noten.py` die Note
-ungemischt und meldet „Saisonwechsel nötig" im Laufstatus der Seite, statt
-2025/26 mit 2027/28 zu mischen und eine Saison auszulassen.
+### Saisonwechsel im Juli – automatisch (seit 31.12.2026)
+
+Im Juli ist die laufende Saison abgeschlossen und muss selbst Notensaison
+werden, sonst fiele sie zwischen alter Notensaison und neuer Saison heraus
+(`mische_noten.py` ließe die Note dann ungemischt). Das erledigt
+`scripts/saisonwechsel.py` im ersten Wochenlauf ab Juli, vor dem
+Kaderschritt; in allen anderen Wochen tut es nichts.
+
+- **Neue Notensaison** = Leistungsdaten der abgeschlossenen Saison
+  (`players_raw_2026.json.gz` samt FotMob-Werten). Gemischt wird danach
+  2026/27 mit 2027/28, nach denselben Regeln.
+- **Übernommen** wird, was am Spieler hängt: heutiger Verein, Vertrag,
+  Leihe, Marktwert, Foto, Verletzungen.
+- **Nicht übernommen** werden Werte der alten Saison: Sofascore
+  (Zweikämpfe) und Understat. Die Datenherkunft nennt diese Quellen dann
+  nicht mehr. Weil FotMob keine Zweikämpfe führt, entfällt die
+  Zweikampfquote ab dann aus der Note (übersprungen, nicht als 0); die Akte
+  sagt das, der Zweikampf-Filter der Suche verschwindet.
+- **Wer entfällt:** Spieler, die in der abgeschlossenen Saison nicht in einer
+  erfassten Liga gespielt haben und heute in keinem erfassten Kader stehen.
+  Wer heute im Kader steht, bleibt als Kaderspieler ohne Note.
+- **Nachvollziehbar:** Die alte Datei bleibt in der Git-Historie, der neue
+  Bestand vermerkt unter `saisonwechsel` den Commit.
+- **Schrumpf-Sperre:** Beim Wechsel wird die Notensaison mit der
+  Saisondatei verglichen, aus der sie stammt, statt mit der alten.
+
+Gemessen an einer Simulation mit heutigem Stand (`--laufend 2027`): 17.311
+Spieler mit Leistungsdaten, alle mit Vertrag, Kader und Foto aus dem alten
+Bestand; 8.015 entfallen. Prüfen ohne zu schreiben:
+`python3 scripts/saisonwechsel.py --pruefen`.
 
 ## Kaderanalyse: Startelf statt Kaderschnitt
 

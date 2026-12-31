@@ -819,6 +819,9 @@ def uefa_niveau() -> dict[str, float]:
 #
 # "abgeleitet" heisst: von diesem Werkzeug berechnet, nicht gemessen.
 # ---------------------------------------------------------------------
+# Quellen, die nur genannt werden, wenn ihr Feld im Bestand vorkommt.
+QUELLE_AN_FELD = {"sofascore": "sofa", "understat": "xg", "fotmob": "fotmob"}
+
 HERKUNFT = {
     "transfermarkt": {
         "name": "Transfermarkt",
@@ -1629,7 +1632,13 @@ def main() -> int:
             "kennzahlen": KENNZAHL_NAMEN,
             # Definitionen fuer das Erklaerfenster im Staerkenprofil
             "kennzahl_erklaerung": {n: KENNZAHL_ERKLAERUNG[n] for n in KENNZAHL_NAMEN},
-            "herkunft": HERKUNFT,
+            # Nur Quellen, deren Daten im Bestand stehen: nach dem
+            # Saisonwechsel (scripts/saisonwechsel.py) gibt es etwa keine
+            # Sofascore- oder Understat-Werte mehr - die Datenherkunft soll
+            # dann nicht behaupten, dass welche verwendet werden.
+            "herkunft": {k: v for k, v in HERKUNFT.items()
+                         if k not in QUELLE_AN_FELD
+                         or any(s.get(QUELLE_AN_FELD[k]) for s in roh["spieler"])},
             # Nachrechnung der Sofascore-Werte gegen FotMob (Opta), siehe
             # scripts/gegenprobe.py. Steht in der Datenherkunft und macht
             # aus der Zusage "die Zaehlwerte stimmen" eine Auskunft.

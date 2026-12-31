@@ -113,6 +113,22 @@ echo "== Netz =="
 netz_warten || { echo "Kein Netz nach 15 Minuten - Lauf entfaellt."; exit 1; }
 "$PY" -c "import scrapling" 2>/dev/null || { echo "scrapling fehlt: $PY -m pip install -r requirements.txt" >&2; exit 1; }
 
+echo; echo "== Saisonwechsel =="
+# Einmal im Jahr (ab Juli): die abgeschlossene Saison wird Notensaison,
+# sonst fiele sie zwischen alter Notensaison und neuer Saison heraus
+# (scripts/saisonwechsel.py). In allen anderen Wochen ein No-op.
+SAISONWECHSEL=0
+WECHSEL_QUELLE=""
+wechsel_ausgabe="$("$PY" scripts/saisonwechsel.py 2>&1)"; wechsel_rc=$?
+printf '%s\n' "$wechsel_ausgabe"
+if [ $wechsel_rc -ne 0 ]; then
+  schritt "Saisonwechsel" fehler "$(printf '%s' "$wechsel_ausgabe" | tail -1 | cut -c1-160)" 0
+elif printf '%s' "$wechsel_ausgabe" | grep -q "^Saisonwechsel "; then
+  SAISONWECHSEL=1
+  WECHSEL_QUELLE="data/players_raw_$((SAISON_NEU - 1)).json.gz"
+  schritt "Saisonwechsel" ok "$(printf '%s' "$wechsel_ausgabe" | tail -1 | cut -c1-160)" 0
+fi
+
 echo; echo "== Heutige Kader, Marktwerte, Wechsel =="
 sammeln "Kader $SAISON_NEU" "$PY" scripts/build_players.py --saison-aktuell
 
@@ -202,14 +218,22 @@ laufe "Frontend" "$PY" scripts/check_frontend.py || { echo "Syntaxfehler in inde
 # 10 % gegenueber dem veroeffentlichten Stand, geht er nicht hinaus. Die
 # Daten werden auf den letzten Stand zurueckgesetzt, nur der Laufstatus wird
 # uebertragen - die Seite sagt dann, dass dieser Lauf verworfen wurde.
-SCHRUMPF="$("$PY" - "$ROH_NEU" <<'PYCODE'
-import gzip, json, subprocess, sys
+# Beim Saisonwechsel schrumpft die Notensaison naturgemaess (wer 2026/27
+# weder gespielt hat noch in einem Kader steht, entfaellt). Dann wird sie mit
+# der Saisondatei verglichen, aus der sie stammt, und players.json - dessen
+# Grundlage sich ganz aendert - nicht gegen den alten Stand.
+SCHRUMPF="$(WECHSEL_QUELLE="$WECHSEL_QUELLE" "$PY" - "$ROH_NEU" <<'PYCODE'
+import gzip, json, os, subprocess, sys
 def anzahl(d):
     return len(d.get("spieler") or d.get("players") or [])
 probleme = []
+wechsel = os.environ.get("WECHSEL_QUELLE")
 for pfad in (sys.argv[1], "data/players_raw.json.gz", "data/players.json"):
     gz = pfad.endswith(".gz")
-    alt = subprocess.run(["git", "show", "HEAD:" + pfad], capture_output=True)
+    if wechsel and pfad == "data/players.json":
+        continue
+    vergleich = wechsel if (wechsel and pfad == "data/players_raw.json.gz") else pfad
+    alt = subprocess.run(["git", "show", "HEAD:" + vergleich], capture_output=True)
     if alt.returncode:
         continue                              # noch nie veroeffentlicht
     try:

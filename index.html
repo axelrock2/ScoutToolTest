@@ -1413,6 +1413,12 @@ async function loadScoutData(){
     window.GEGENPROBE=d.gegenprobe||null;
     window.KENNZAHL_ERKLAERUNG=d.kennzahl_erklaerung||{};
     window.NOTENBASIS=d.notenbasis||null;
+    /* Zweikampfwerte gibt es nur, solange die Notensaison Sofascore-Werte
+       hat (bis zum Saisonwechsel im Juli 2027). Danach fuehrt die Quelle
+       (FotMob/Opta) keine - der Filter liefe ins Leere und verschwindet. */
+    window.MIT_ZWEIKAMPF=PLAYERS.some(p=>p.duelle);
+    {const zk=document.getElementById('f-zk');
+     if(zk&&zk.closest('.fg'))zk.closest('.fg').style.display=window.MIT_ZWEIKAMPF?'':'none';}
     /* Ergebnis des letzten Wochenlaufs - klein, eigene Datei, und darf
        fehlen: dann steht in der Datenherkunft schlicht nichts dazu. */
     fetch(DATA_URL.replace('players.json','status.json')+'?v='+Date.now())
@@ -5275,7 +5281,11 @@ function zweikampfAbschnitt(p){
   const liga=p.note_liga||p.liga, ligaId=p.note_liga_id||p.liga_id;
   if(p.pos==='TW')return '';       // bei Torhuetern ohne Aussagekraft
   if(!d){
-    const text=ZK_LIGEN.includes(ligaId)
+    const text=!window.MIT_ZWEIKAMPF
+      ? 'Für die Saison '+(dataSaison||'')+' liegen keine Zweikampfwerte vor: die Quelle der '
+        +'Einzelkennzahlen (FotMob/Opta) führt sie nicht. Tacklings, Interceptions und Klärungen '
+        +'stehen unter den Kennzahlen.'
+      : ZK_LIGEN.includes(ligaId)
       ? 'Für ihn liegen keine Zweikampfwerte vor — Sofascore führt ihn nicht, '
         +'oder der Name ließ sich nicht eindeutig zuordnen.'
       : 'Für die '+liga+' führt Sofascore keine Spielerstatistik; erfasst sind '
